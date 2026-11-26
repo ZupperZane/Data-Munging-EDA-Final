@@ -1,0 +1,79 @@
+---
+title: "Data-Final-EDA"
+output: html_document
+date: "2026-11-10"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Data Munging Final Dummy File
+
+```{r}
+Main <- read.csv("C:/DataMunging/PhiUSIIL_Phishing_URL_Dataset.csv")
+
+```
+
+
+```{r}
+Main_Int <- Main[sapply(Main,is.integer)]
+
+Cor_Table <- cor(Main_Int)
+diag(Cor_Table) <- NA
+Cor_Table[abs(Cor_Table) > .5]
+Cor_Table
+summary(Cor_Table)
+cor
+```
+
+## Correlogram test
+```{r}
+library(GGally)
+ggcorr(Main)
+```
+## seperate URL variables and Source code variables into two seperate corr tables
+
+##Anova Against Label
+
+```{r}
+Label_Aov <-aov(label ~ TLD, data = Main)
+
+```
+
+
+```{r}
+library(dplyr)
+
+Data_Security <- Main %>% transmute (label,IsHTTPS,HasObfuscation,HasPasswordField,HasExternalFormSubmit )
+
+cor(Data_Security)
+```
+```{r}
+model_S <- lm(label ~ IsHTTPS + HasObfuscation + HasPasswordField + HasExternalFormSubmit, data = Data_Security)
+summary(model_S)
+```
+
+```{r}
+library(ggplot2)
+library(tidyr)
+##Security proportions for each label, being for phising and non-phising urls
+Data_Security <- Data_Security %>%
+  mutate(across(
+    c(IsHTTPS, HasObfuscation, HasPasswordField, HasExternalFormSubmit),
+    ~ . == 1
+  ))
+
+Data_Security %>% 
+  pivot_longer(
+    cols = c(IsHTTPS,HasObfuscation,HasPasswordField,HasExternalFormSubmit),
+    names_to = "Variable",
+    values_to = "Value"
+  ) %>%
+  ggplot(aes(x = Variable,fill = Value)) + 
+  geom_bar(position = "fill") + facet_wrap(~label) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Boolean Variable", y = "Proportion", fill = "Value") +
+  theme_minimal()
+```
+
